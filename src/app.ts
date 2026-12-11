@@ -1,7 +1,7 @@
 import express, { type Express } from 'express';
 import type { AppConfig } from './config.js';
 import { createLogger, type Logger } from './logger.js';
-import { RenderPool } from './chart/renderPool.js';
+import { InProcessRenderer, RenderPool, type ChartRenderer } from './chart/renderPool.js';
 import { LocalDiskChartStore, type ChartStore } from './storage/chartStore.js';
 import {
   createCorsMiddleware,
@@ -12,7 +12,7 @@ import { registerRoutes } from './http/routes.js';
 
 export interface AppInstance {
   app: Express;
-  renderPool: RenderPool;
+  renderPool: ChartRenderer;
   chartStore: ChartStore;
   logger: Logger;
   close: () => Promise<void>;
@@ -22,18 +22,24 @@ export function createApp(
   config: AppConfig,
   overrides?: {
     logger?: Logger;
-    renderPool?: RenderPool;
+    renderPool?: ChartRenderer;
     chartStore?: ChartStore;
+    useWorkerPool?: boolean;
   },
 ): AppInstance {
   const logger = overrides?.logger ?? createLogger(config.logLevel);
-  const renderPool =
+  const isVercel = process.env.VERCEL === '1' || process.env.VERCEL === 'true';
+  const useWorkerPool = overrides?.useWorkerPool ?? !isVercel;
+
+  const renderPool: ChartRenderer =
     overrides?.renderPool ??
-    new RenderPool({
-      concurrency: config.renderConcurrency,
-      maxQueueSize: config.renderQueueMax,
-      timeoutMs: config.renderTimeoutMs,
-    });
+    (useWorkerPool
+      ? new RenderPool({
+          concurrency: config.renderConcurrency,
+          maxQueueSize: config.renderQueueMax,
+          timeoutMs: config.renderTimeoutMs,
+        })
+      : new InProcessRenderer());
   const chartStore =
     overrides?.chartStore ?? new LocalDiskChartStore(config.chartOutputDir, config.chartTtlMinutes);
 

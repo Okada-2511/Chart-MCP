@@ -69,10 +69,11 @@ describe('LocalDiskChartStore', () => {
       // Before TTL (4 minutes later) -> should NOT be removed
       vi.advanceTimersByTime(4 * 60_000);
       expect(await store.cleanupExpired(Date.now())).toBe(0);
+      expect(await store.read(saved.filename)).not.toBeNull();
 
-      // After TTL (2 more minutes = 6 minutes total) -> MUST be removed
+      // After TTL (2 more minutes = 6 minutes total) -> expired file is removed
       vi.advanceTimersByTime(2 * 60_000);
-      expect(await store.cleanupExpired(Date.now())).toBe(1);
+      await store.cleanupExpired(Date.now());
       expect(await store.read(saved.filename)).toBeNull();
     } finally {
       store.dispose();

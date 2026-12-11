@@ -1,5 +1,20 @@
 import { Worker } from 'node:worker_threads';
-import type { RenderJobInput, RenderJobOutput } from './renderCore.js';
+import { renderOptionSync, type RenderJobInput, type RenderJobOutput } from './renderCore.js';
+
+export interface ChartRenderer {
+  render(job: RenderJobInput): Promise<RenderJobOutput>;
+  close(): Promise<void>;
+}
+
+export class InProcessRenderer implements ChartRenderer {
+  public async render(job: RenderJobInput): Promise<RenderJobOutput> {
+    return renderOptionSync(job);
+  }
+
+  public async close(): Promise<void> {
+    // Nothing to terminate
+  }
+}
 
 export interface RenderPoolOptions {
   concurrency: number;
@@ -42,7 +57,7 @@ export class RenderTimeoutError extends Error {
   }
 }
 
-export class RenderPool {
+export class RenderPool implements ChartRenderer {
   private readonly slots: WorkerSlot[] = [];
   private readonly queue: QueuedTask[] = [];
   private nextTaskId = 1;

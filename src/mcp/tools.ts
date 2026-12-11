@@ -12,13 +12,13 @@ import {
 } from '../chart/schemas.js';
 import { sanitizeEChartsOption } from '../chart/sanitizer.js';
 import { applyDefaultThemeToRawOption, buildEChartsOption } from '../chart/optionBuilder.js';
-import type { RenderPool } from '../chart/renderPool.js';
+import type { ChartRenderer } from '../chart/renderPool.js';
 import type { ChartStore } from '../storage/chartStore.js';
 
 export interface ToolDependencies {
   config: AppConfig;
   logger: Logger;
-  renderPool: RenderPool;
+  renderPool: ChartRenderer;
   chartStore: ChartStore;
 }
 
@@ -124,7 +124,7 @@ function formatZodError(err: z.ZodError): string {
 }
 
 async function formatToolResponse(params: {
-  rendered: Awaited<ReturnType<RenderPool['render']>>;
+  rendered: Awaited<ReturnType<ChartRenderer['render']>>;
   outputMode: 'inline' | 'url' | 'file' | 'both';
   title?: string;
   chartType: string;

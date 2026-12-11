@@ -58,6 +58,18 @@ describe('Network security, authentication & headers', () => {
     expect(assertSafeNetworkConfig(localCfg).warning).toBeUndefined();
   });
 
+  it('auto-configures allowedHosts, publicBaseUrl, and tmpdir when VERCEL=1', () => {
+    const vercelCfg = loadConfig({
+      VERCEL: '1',
+      VERCEL_URL: 'chartmcp-preview.vercel.app',
+      VERCEL_PROJECT_PRODUCTION_URL: 'chartmcp.vercel.app',
+    });
+    expect(vercelCfg.publicBaseUrl).toBe('https://chartmcp.vercel.app');
+    expect(vercelCfg.allowedHosts).toContain('chartmcp.vercel.app');
+    expect(vercelCfg.allowedHosts).toContain('chartmcp-preview.vercel.app');
+    expect(vercelCfg.chartOutputDir).toContain('chart-mcp-output');
+  });
+
   it('enforces Bearer API key (missing -> 401, wrong -> 401, valid -> passes auth)', async () => {
     const { baseUrl } = await startTestServer({ MCP_API_KEY: 'super-secret-token' });
 

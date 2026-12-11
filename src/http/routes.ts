@@ -3,7 +3,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import type { AppConfig } from '../config.js';
 import type { Logger } from '../logger.js';
 import { createChartMcpServer, SERVER_VERSION } from '../mcp/server.js';
-import type { RenderPool } from '../chart/renderPool.js';
+import type { ChartRenderer } from '../chart/renderPool.js';
 import type { ChartStore } from '../storage/chartStore.js';
 import { SAFE_CHART_FILENAME_REGEX } from '../storage/chartStore.js';
 import { createBearerAuthMiddleware } from './security.js';
@@ -11,7 +11,7 @@ import { createBearerAuthMiddleware } from './security.js';
 export interface RouteDependencies {
   config: AppConfig;
   logger: Logger;
-  renderPool: RenderPool;
+  renderPool: ChartRenderer;
   chartStore: ChartStore;
 }
 

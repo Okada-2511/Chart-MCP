@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -5,7 +6,9 @@ import { z } from 'zod';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-export const PROJECT_ROOT = path.resolve(__dirname, '..');
+export const PROJECT_ROOT = fs.existsSync(path.resolve(__dirname, '..', 'assets', 'fonts'))
+  ? path.resolve(__dirname, '..')
+  : process.cwd();
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
 
@@ -66,19 +69,36 @@ export function isLoopbackHost(host: string): boolean {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const isVercel = env.VERCEL === '1' || env.VERCEL === 'true';
   const rawPublicUrl = env.PUBLIC_BASE_URL?.trim();
+  const vercelProdHost = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const vercelPreviewHost = env.VERCEL_URL?.trim();
+
+  const defaultPublicUrl =
+    !rawPublicUrl && isVercel && (vercelProdHost || vercelPreviewHost)
+      ? `https://${vercelProdHost || vercelPreviewHost}`
+      : undefined;
+
+  const extraHosts = [env.ALLOWED_HOSTS, vercelProdHost, vercelPreviewHost]
+    .filter((v): v is string => Boolean(v && v.trim().length > 0))
+    .join(',');
+
+  const defaultOutputDir = isVercel
+    ? path.join(os.tmpdir(), 'chart-mcp-output')
+    : undefined;
+
   const parsed = configSchema.parse({
     host: env.HOST || undefined,
     port: env.PORT || undefined,
-    publicBaseUrl: rawPublicUrl && rawPublicUrl.length > 0 ? rawPublicUrl.replace(/\/+$/, '') : undefined,
+    publicBaseUrl: rawPublicUrl && rawPublicUrl.length > 0 ? rawPublicUrl.replace(/\/+$/, '') : defaultPublicUrl,
     mcpApiKey: env.MCP_API_KEY,
     allowUnauthenticatedRemote: env.ALLOW_UNAUTHENTICATED_REMOTE,
-    allowedHosts: env.ALLOWED_HOSTS,
+    allowedHosts: extraHosts || undefined,
     allowedOrigins: env.ALLOWED_ORIGINS,
     rateLimitRpm: env.RATE_LIMIT_RPM || undefined,
     chartOutputDir: env.CHART_OUTPUT_DIR
       ? path.resolve(env.CHART_OUTPUT_DIR)
-      : undefined,
+      : defaultOutputDir,
     chartTtlMinutes: env.CHART_TTL_MINUTES || undefined,
     renderConcurrency: env.RENDER_CONCURRENCY || undefined,
     renderQueueMax: env.RENDER_QUEUE_MAX || undefined,
